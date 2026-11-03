@@ -2,16 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\EquipmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Equipment extends Model
 {
-    /** @use HasFactory<\Database\Factories\EquipmentFactory> */
+    /** @use HasFactory<EquipmentFactory> */
     use HasFactory, SoftDeletes;
 
     protected $table = 'equipments';
@@ -27,8 +27,8 @@ class Equipment extends Model
     public function classes(): BelongsToMany
     {
         return $this->belongsToMany(CourseClass::class, 'class_equipments', 'equipment_id', 'class_id')
-                    ->withPivot('quantity')
-                    ->withTimestamps();
+            ->withPivot(['id', 'quantity'])
+            ->withTimestamps();
     }
 
     /**
@@ -45,7 +45,7 @@ class Equipment extends Model
     public function loans(): BelongsToMany
     {
         return $this->belongsToMany(EquipmentLoan::class, 'equipment_loan_items', 'equipment_id', 'loan_id')
-                    ->withPivot(['quantity', 'status'])
-                    ->withTimestamps();
+            ->withPivot(['quantity', 'status'])
+            ->withTimestamps();
     }
 }

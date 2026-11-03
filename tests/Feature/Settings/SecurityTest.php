@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Livewire\Settings\Security;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -17,8 +18,6 @@ class SecurityTest extends TestCase
     {
         parent::setUp();
 
-        $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
-
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
@@ -27,6 +26,8 @@ class SecurityTest extends TestCase
 
     public function test_security_settings_page_can_be_rendered(): void
     {
+        $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
+
         $user = User::factory()->create();
 
         $this->actingAs($user)
@@ -39,6 +40,8 @@ class SecurityTest extends TestCase
 
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
     {
+        $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
+
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
@@ -63,6 +66,8 @@ class SecurityTest extends TestCase
 
     public function test_two_factor_authentication_disabled_when_confirmation_abandoned_between_requests(): void
     {
+        $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
+
         $user = User::factory()->create();
 
         $user->forceFill([
@@ -73,7 +78,7 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user);
 
-        $component = Livewire::test('pages::settings.security');
+        $component = Livewire::test(Security::class);
 
         $component->assertSet('twoFactorEnabled', false);
 
@@ -92,7 +97,7 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.security')
+        $response = Livewire::test(Security::class)
             ->set('current_password', 'password')
             ->set('password', 'new-password')
             ->set('password_confirmation', 'new-password')
@@ -111,12 +116,17 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.security')
+        $response = Livewire::test(Security::class)
             ->set('current_password', 'wrong-password')
             ->set('password', 'new-password')
             ->set('password_confirmation', 'new-password')
             ->call('updatePassword');
 
-        $response->assertHasErrors(['current_password']);
+        $response->assertHasErrors(['current_password'])
+            ->assertSet('current_password', '')
+            ->assertSet('password', '')
+            ->assertSet('password_confirmation', '');
+
+        $this->assertTrue(Hash::check('password', $user->refresh()->password));
     }
 }

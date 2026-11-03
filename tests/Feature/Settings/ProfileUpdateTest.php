@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Livewire\Settings\DeleteUserModal;
+use App\Livewire\Settings\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -18,13 +20,35 @@ class ProfileUpdateTest extends TestCase
         $this->get(route('profile.edit'))->assertOk();
     }
 
+    public function test_settings_pages_require_authentication(): void
+    {
+        foreach (['profile.edit', 'security.edit', 'appearance.edit'] as $route) {
+            $this->get(route($route))->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_appearance_page_is_displayed(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('appearance.edit'))
+            ->assertOk();
+    }
+
+    public function test_verified_user_is_redirected_home_when_resending_verification(): void
+    {
+        Livewire::actingAs(User::factory()->create())
+            ->test(Profile::class)
+            ->call('resendVerificationNotification')
+            ->assertRedirect(route('home', absolute: false));
+    }
+
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.profile')
+        $response = Livewire::test(Profile::class)
             ->set('name', 'Test User')
             ->set('email', 'test@example.com')
             ->call('updateProfileInformation');
@@ -44,7 +68,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.profile')
+        $response = Livewire::test(Profile::class)
             ->set('name', 'Test User')
             ->set('email', $user->email)
             ->call('updateProfileInformation');
@@ -60,7 +84,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.delete-user-modal')
+        $response = Livewire::test(DeleteUserModal::class)
             ->set('password', 'password')
             ->call('deleteUser');
 
@@ -78,7 +102,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = Livewire::test('pages::settings.delete-user-modal')
+        $response = Livewire::test(DeleteUserModal::class)
             ->set('password', 'wrong-password')
             ->call('deleteUser');
 

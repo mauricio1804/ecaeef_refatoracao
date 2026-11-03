@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Inventory\Index;
 use App\Models\CourseClass;
 use App\Models\Equipment;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -39,7 +41,7 @@ class EquipmentTest extends TestCase
         $courseClass = CourseClass::factory()->create();
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->set('newEquipmentName', 'Test Equipment')
             ->set('newEquipmentAsset', 'TEST-001')
             ->set('class_id', $courseClass->id)
@@ -63,7 +65,7 @@ class EquipmentTest extends TestCase
     public function test_can_create_equipment_with_new_class(): void
     {
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->set('newEquipmentName', 'New Eq')
             ->set('newEquipmentAsset', 'NEW-001')
             ->set('isCreatingClass', true)
@@ -99,7 +101,7 @@ class EquipmentTest extends TestCase
         $assignment = $equipment->classes()->first()->pivot;
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->call('editEquipment', $equipment->id, $assignment->id)
             ->set('newEquipmentName', 'Updated Name')
             ->set('newEquipmentAsset', 'UPDATED-001')
@@ -124,7 +126,7 @@ class EquipmentTest extends TestCase
         $equipment = Equipment::factory()->create();
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->call('deleteEquipment', $equipment->id);
 
         $this->assertSoftDeleted('equipments', [
@@ -135,7 +137,7 @@ class EquipmentTest extends TestCase
     public function test_can_create_class(): void
     {
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->set('newClassName', 'Test Class')
             ->call('saveClass');
 
@@ -149,7 +151,7 @@ class EquipmentTest extends TestCase
         $courseClass = CourseClass::factory()->create(['name' => 'Old Class']);
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->call('editClass', $courseClass->id)
             ->set('newClassName', 'Updated Class')
             ->call('saveClass');
@@ -165,12 +167,36 @@ class EquipmentTest extends TestCase
         $courseClass = CourseClass::factory()->create();
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->call('deleteClass', $courseClass->id);
 
         $this->assertSoftDeleted('classes', [
             'id' => $courseClass->id,
         ]);
+    }
+
+    public function test_class_counts_are_displayed_without_lazy_loading_equipment(): void
+    {
+        $class = CourseClass::factory()->create();
+        $emptyClass = CourseClass::factory()->create();
+        $equipment = Equipment::factory()->create();
+        $equipment->classes()->attach($class, ['quantity' => 5]);
+        $previouslyPrevented = Model::preventsLazyLoading();
+
+        Model::preventLazyLoading();
+
+        try {
+            $component = Livewire::actingAs($this->user)
+                ->test(Index::class)
+                ->set('tab', 'classes')
+                ->assertHasNoErrors();
+
+            $classes = $component->get('classes');
+            $this->assertSame(1, $classes->firstWhere('id', $class->id)->equipments_count);
+            $this->assertSame(0, $classes->firstWhere('id', $emptyClass->id)->equipments_count);
+        } finally {
+            Model::preventLazyLoading($previouslyPrevented);
+        }
     }
 
     public function test_can_search_equipments(): void
@@ -179,9 +205,9 @@ class EquipmentTest extends TestCase
         $eq2 = Equipment::factory()->create(['name' => 'Other Equipment']);
 
         Livewire::actingAs($this->user)
-            ->test('pages::inventory.index')
+            ->test(Index::class)
             ->set('search', 'Matching')
             ->assertSee('Matching Equipment')
-            ->assertDontSee('Other Equipment');
+            ->assertSet('equipmentsList', fn ($rows) => $rows->pluck('equipment.id')->all() === [$eq1->id]);
     }
 }
