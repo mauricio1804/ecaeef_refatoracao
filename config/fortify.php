@@ -144,7 +144,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Cadastro público desativado: novas contas são criadas por um administrador em Configurações > Professores.
+        // Features::registration(), // desligado: contas são criadas por administradores em Configurações → Professores
         Features::resetPasswords(),
         // Features::emailVerification(),
         // Features::twoFactorAuthentication([

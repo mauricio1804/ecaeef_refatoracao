@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Validation\Rule;
 
 trait ProfileValidationRules
@@ -27,7 +28,7 @@ trait ProfileValidationRules
      */
     protected function nameRules(): array
     {
-        return ['required', 'string', 'max:255'];
+        return ['required', 'string', 'max:255', new PersonName];
     }
 
     /**
@@ -41,6 +42,7 @@ trait ProfileValidationRules
             'required',
             'string',
             'email',
+            'lowercase',
             'max:255',
             $userId === null
                 ? Rule::unique(User::class)

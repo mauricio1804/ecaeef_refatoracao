@@ -15,9 +15,21 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::query()->firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => 'password',
+                'document_number' => '00000000000',
+                'phone' => '(00) 00000-0000',
+                'date_birth' => '2000-01-01',
+                'role' => User::ROLE_ADMIN,
+            ]
+        );
+
+        $this->call(QuestionnaireSeeder::class);
+        $this->call(AnamneseQuestionsSeeder::class);
+        $this->call(AvaliacaoFuncionalQuestionsSeeder::class);
+        $this->call(PerfilBioquimicoQuestionsSeeder::class);
     }
 }

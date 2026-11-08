@@ -1,0 +1,40 @@
+<svg width="400" height="420" viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>CAEEF - Clínica Escola de Educação Física</title>
+  <desc>Logo minimalista com coração, linha de batimento cardíaco e barra de halteres</desc>
+
+  <!-- Barra do halter (barbell bar) -->
+  <line x1="18" y1="150" x2="382" y2="150" stroke="#1E2328" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Anilhas esquerda (left weight plates) -->
+  <rect x="18" y="122" width="10" height="56" rx="3" fill="#1E2328"/>
+  <rect x="32" y="112" width="12" height="76" rx="3" fill="#1E2328"/>
+  <rect x="48" y="128" width="9" height="44" rx="3" fill="#1E2328"/>
+
+  <!-- Anilhas direita (right weight plates) -->
+  <rect x="372" y="122" width="10" height="56" rx="3" fill="#1E2328"/>
+  <rect x="356" y="112" width="12" height="76" rx="3" fill="#1E2328"/>
+  <rect x="343" y="128" width="9" height="44" rx="3" fill="#1E2328"/>
+
+  <!-- Coração (heart outline) -->
+  <path d="M 200 234
+           C 138 182, 86 142, 86 98
+           C 86 66, 112 46, 144 46
+           C 166 46, 186 60, 200 84
+           C 214 60, 234 46, 256 46
+           C 288 46, 314 66, 314 98
+           C 314 142, 262 182, 200 234
+           Z"
+        fill="none" stroke="#B0263C" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Linha de batimento cardíaco (heartbeat pulse) -->
+  <polyline points="86,150 132,150 148,150 160,120 176,178 194,64 212,196 228,150 246,150 314,150"
+            fill="none" stroke="#B0263C" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Wordmark -->
+  <text x="200" y="300" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="46" font-weight="600" letter-spacing="10" fill="#1E2328">CAEEF</text>
+
+  <!-- Linha decorativa -->
+  <line x1="130" y1="322" x2="270" y2="322" stroke="#B0263C" stroke-width="2"/>
+
+  <text x="200" y="344" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" letter-spacing="2.5" fill="#5A6069">CLÍNICA ESCOLA DE EDUCAÇÃO FÍSICA</text>
+</svg>

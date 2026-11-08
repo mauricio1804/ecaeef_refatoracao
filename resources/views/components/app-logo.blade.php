@@ -1,17 +1,19 @@
 @props([
-    'sidebar' => false,
+'sidebar' => false,
 ])
 
 @if($sidebar)
-    <flux:sidebar.brand name="Laravel Starter Kit" {{ $attributes }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-            <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-        </x-slot>
-    </flux:sidebar.brand>
+<flux:sidebar.brand name="CAEEF" {{ $attributes->merge(['class' => 'font-semibold tracking-normal text-zinc-950
+    dark:text-zinc-50']) }}>
+    <x-slot name="logo" class="brand-logo-mark h-10 w-14 px-1.5 py-1">
+        <x-app-logo-icon class="h-full w-full" />
+    </x-slot>
+</flux:sidebar.brand>
 @else
-    <flux:brand name="Laravel Starter Kit" {{ $attributes }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-            <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-        </x-slot>
-    </flux:brand>
+<flux:brand name="CAEEF" {{ $attributes->merge(['class' => 'font-semibold tracking-normal text-zinc-950
+    dark:text-zinc-50']) }}>
+    <x-slot name="logo" class="brand-logo-mark h-10 w-14 px-1.5 py-1">
+        <x-app-logo-icon class="h-full w-full" />
+    </x-slot>
+</flux:brand>
 @endif

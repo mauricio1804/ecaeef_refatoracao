@@ -13,10 +13,12 @@ class SecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
+    /**
+     * Only the two-factor tests depend on that feature; changing the password works without it,
+     * so those tests always run (before, the whole class was skipped and the password change went untested).
+     */
+    private function requireTwoFactor(): void
     {
-        parent::setUp();
-
         $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
 
         Features::twoFactorAuthentication([
@@ -27,6 +29,8 @@ class SecurityTest extends TestCase
 
     public function test_security_settings_page_can_be_rendered(): void
     {
+        $this->requireTwoFactor();
+
         $user = User::factory()->create();
 
         $this->actingAs($user)
@@ -39,6 +43,8 @@ class SecurityTest extends TestCase
 
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
     {
+        $this->requireTwoFactor();
+
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
@@ -57,12 +63,14 @@ class SecurityTest extends TestCase
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertOk()
-            ->assertSee('Update password')
-            ->assertDontSee('Two-factor authentication');
+            ->assertSee(__('settings.Update password'))
+            ->assertDontSee(__('settings.Two-factor authentication'));
     }
 
     public function test_two_factor_authentication_disabled_when_confirmation_abandoned_between_requests(): void
     {
+        $this->requireTwoFactor();
+
         $user = User::factory()->create();
 
         $user->forceFill([

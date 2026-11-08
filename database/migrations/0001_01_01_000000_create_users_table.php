@@ -30,6 +30,8 @@ return new class extends Migration
             $table->string('phone');
             $table->date('date_birth');
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
+
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
