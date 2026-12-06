@@ -19,8 +19,8 @@ Tudo o que você precisa para **rodar, testar, alterar e publicar** o sistema, e
 
 ```bash
 # 1. Clonar e entrar na pasta
-git clone https://github.com/mauricio1804/ecaeef_refatoracao.git
-cd ecaeef_refatoracao
+git clone -b refatoracao-laravel13 https://github.com/FabSoftUnicentro/ECAEEF.git
+cd ECAEEF
 
 # 2. Criar o arquivo de ambiente
 cp .env.example .env
