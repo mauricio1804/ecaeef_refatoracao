@@ -13,15 +13,15 @@
                     <th>Telefone</th><td>{{ $student->phone }}</td>
                 </tr>
                 <tr>
-                    <th>Gênero</th><td>{{ $student->gender }}</td>
-                    <th>Estado civil</th><td>{{ $student->marital_status }}</td>
+                    <th>Gênero</th><td>{{ $student->gender?->name }}</td>
+                    <th>Estado civil</th><td>{{ $student->maritalStatus?->name }}</td>
                 </tr>
                 <tr>
-                    <th>Ocupação</th><td>{{ $student->occupation }}{{ $student->is_retired ? ' (aposentado(a))' : '' }}</td>
-                    <th>Escolaridade</th><td>{{ $student->education_level }}</td>
+                    <th>Ocupação</th><td>{{ $student->occupation }}{{ $student->isRetired() ? ' (aposentado(a))' : '' }}</td>
+                    <th>Escolaridade</th><td>{{ $student->educationLevel?->name }}</td>
                 </tr>
                 <tr>
-                    <th>Renda mensal</th><td>{{ $student->social_class }}</td>
+                    <th>Renda mensal</th><td>{{ $student->incomeRange?->name }}</td>
                     <th>Situação</th><td>{{ $student->is_active ? 'Ativo' : 'Inativo' }}</td>
                 </tr>
                 <tr>
@@ -29,6 +29,7 @@
                     <td colspan="3">
                         {{ collect([
                             trim($student->street.' '.$student->number),
+                            $student->complement,
                             $student->neighborhood,
                             $student->city,
                             $student->zip_code ? 'CEP '.$student->zip_code : null,

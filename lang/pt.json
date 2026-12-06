@@ -27,6 +27,7 @@
     "Address": "Endereço",
     "Street": "Rua",
     "Number": "Número",
+    "Complement": "Complemento",
     "Neighborhood": "Bairro",
     "City": "Cidade",
     "Zip code": "CEP",

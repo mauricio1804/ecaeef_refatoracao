@@ -24,3 +24,45 @@ document.addEventListener('input', (event) => {
 
     input.value = masked;
 });
+
+/**
+ * CPF mask (000.000.000-00) for any input with [data-cpf-mask].
+ * Only visual: the server strips everything but digits before saving.
+ */
+document.addEventListener('input', (event) => {
+    const input = event.target;
+
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-cpf-mask]')) {
+        return;
+    }
+
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+
+    input.value = digits
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+});
+
+/**
+ * Brazilian phone mask for any input with [data-phone-mask]:
+ * (00) 0000-0000 for landlines and (00) 00000-0000 for mobiles (11 digits).
+ */
+document.addEventListener('input', (event) => {
+    const input = event.target;
+
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-phone-mask]')) {
+        return;
+    }
+
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    const split = digits.length === 11 ? 7 : 6;
+
+    if (digits.length <= 2) {
+        input.value = digits.length ? `(${digits}` : '';
+    } else if (digits.length <= split) {
+        input.value = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+    } else {
+        input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, split)}-${digits.slice(split)}`;
+    }
+});

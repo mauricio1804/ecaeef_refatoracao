@@ -4,6 +4,11 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\ExportController;
 use App\Models\Appointment;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
@@ -35,7 +40,7 @@ class StudentExportAndCalendarFilterTest extends TestCase
         $this->assertSame(['João Pereira', '11144477735', '15/03/1958'], array_slice($rows[1], 0, 3));
         $this->assertSame(['Maria Conceição', '52998224725'], array_slice($rows[2], 0, 2));
         $this->assertSame('Ana Responsável', end($rows[2]));
-        $this->assertCount(22, $rows[2]);
+        $this->assertCount(23, $rows[2]); // inclui a coluna Complemento
         $this->assertStringContainsString('attachment; filename=alunos-', $response->headers->get('Content-Disposition'));
     }
 
@@ -58,7 +63,7 @@ class StudentExportAndCalendarFilterTest extends TestCase
         $now = now()->toDateTimeString();
         $rows = [];
         for ($i = 1; $i <= ExportController::MAX_STUDENTS_PDF + 1; $i++) {
-            $rows[] = [...$this->studentData("Aluno {$i}", (string) (10000000000 + $i)), 'date_birth' => '1958-03-15', 'is_retired' => true, 'created_at' => $now, 'updated_at' => $now];
+            $rows[] = [...$this->studentData("Aluno {$i}", (string) (10000000000 + $i)), 'date_birth' => '1958-03-15', 'retirement_status_id' => RetirementStatus::idFor('Sim'), 'created_at' => $now, 'updated_at' => $now];
         }
         DB::table('students')->insert($rows);
         $user = User::factory()->create();
@@ -151,7 +156,7 @@ class StudentExportAndCalendarFilterTest extends TestCase
      */
     private function student(string $name, string $cpf, array $overrides = []): Student
     {
-        return Student::query()->create([...$this->studentData($name, $cpf), 'date_birth' => '1958-03-15', 'is_retired' => true, ...$overrides]);
+        return Student::query()->create([...$this->studentData($name, $cpf), 'date_birth' => '1958-03-15', 'retirement_status_id' => RetirementStatus::idFor('Sim'), ...$overrides]);
     }
 
     /**
@@ -161,8 +166,8 @@ class StudentExportAndCalendarFilterTest extends TestCase
     {
         return [
             'name' => $name, 'document_number' => $cpf, 'email' => $cpf.'@example.com', 'phone' => '11987654321',
-            'gender' => 'Feminino', 'occupation' => 'Professora', 'marital_status' => 'Casado(a)',
-            'education_level' => 'Superior completo', 'social_class' => 'De 2 a 4 salários mínimos',
+            'gender_id' => Gender::idFor('Feminino'), 'occupation' => 'Professora', 'marital_status_id' => MaritalStatus::idFor('Casado(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'), 'income_range_id' => IncomeRange::idFor('De 2 a 4 salários mínimos'),
         ];
     }
 }

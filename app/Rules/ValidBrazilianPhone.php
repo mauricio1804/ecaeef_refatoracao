@@ -4,17 +4,25 @@ namespace App\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
 class ValidBrazilianPhone implements ValidationRule
 {
     /**
      * Run the validation rule.
      *
-     * @param  Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($value === null || trim((string) $value) === '') {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return;
+        }
+
+        // Só dígitos, espaço, parênteses, traço e ponto: "11987654321abc" não pode virar um telefone válido.
+        if ((! is_string($value) && ! is_int($value)) || preg_match('/^[\d\s().\-]+$/', (string) $value) !== 1) {
+            $fail('O campo :attribute não é um número de telefone válido.');
+
             return;
         }
 

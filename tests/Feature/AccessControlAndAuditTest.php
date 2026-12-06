@@ -4,10 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\DailyRecord;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AccessControlAndAuditTest extends TestCase
@@ -16,7 +22,7 @@ class AccessControlAndAuditTest extends TestCase
 
     public function test_public_registration_is_disabled(): void
     {
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('register'));
+        $this->assertFalse(Route::has('register'));
 
         $this->get('/register')->assertNotFound();
     }
@@ -144,12 +150,12 @@ class AccessControlAndAuditTest extends TestCase
             'email' => $email,
             'phone' => '11987654321',
             'date_birth' => '1960-01-01',
-            'gender' => 'Outro',
+            'gender_id' => Gender::idFor('Outro'),
             'occupation' => 'Aposentado',
-            'is_retired' => true,
-            'marital_status' => 'Casado(a)',
-            'education_level' => 'Superior completo',
-            'social_class' => 'De 4 a 10 salários mínimos',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
+            'marital_status_id' => MaritalStatus::idFor('Casado(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 4 a 10 salários mínimos'),
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),

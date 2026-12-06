@@ -92,12 +92,12 @@ class ExportController extends Controller
         if ($total > self::MAX_STUDENTS_PDF) {
             return redirect()
                 ->route('students.index', array_filter(['search' => $search]))
-                ->withErrors(['export' => "O PDF aceita até ".self::MAX_STUDENTS_PDF." alunos e esta lista tem {$total}. "
+                ->withErrors(['export' => 'O PDF aceita até '.self::MAX_STUDENTS_PDF." alunos e esta lista tem {$total}. "
                     .'Use a busca para filtrar ou baixe a planilha, que traz todos os alunos.']);
         }
 
         $students = Student::query()
-            ->with('assignedSheet.user')
+            ->with(['assignedSheet.user', ...Student::PROFILE_RELATIONS])
             ->search($search)
             ->orderBy('name')
             ->get();
@@ -128,12 +128,12 @@ class ExportController extends Controller
 
             $row([
                 'Nome', 'CPF', 'Nascimento', 'Idade', 'E-mail', 'Telefone', 'Gênero', 'Estado civil', 'Ocupação', 'Aposentado(a)',
-                'Escolaridade', 'Renda mensal', 'Situação', 'Rua', 'Número', 'Bairro', 'Cidade', 'CEP',
+                'Escolaridade', 'Renda mensal', 'Situação', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'CEP',
                 'Contato de emergência', 'Parentesco', 'Telefone de emergência', 'Professor responsável',
             ]);
 
             Student::query()
-                ->with('assignedSheet.user')
+                ->with(['assignedSheet.user', ...Student::PROFILE_RELATIONS])
                 ->search($search)
                 ->orderBy('name')
                 ->lazy(500)
@@ -144,15 +144,16 @@ class ExportController extends Controller
                     $student->date_birth?->age,
                     $student->email,
                     $student->phone,
-                    $student->gender,
-                    $student->marital_status,
+                    $student->gender?->name,
+                    $student->maritalStatus?->name,
                     $student->occupation,
-                    $student->is_retired ? 'Sim' : 'Não',
-                    $student->education_level,
-                    $student->social_class,
+                    $student->retirementStatus?->name,
+                    $student->educationLevel?->name,
+                    $student->incomeRange?->name,
                     $student->is_active ? 'Ativo' : 'Inativo',
                     $student->street,
                     $student->number,
+                    $student->complement,
                     $student->neighborhood,
                     $student->city,
                     $student->zip_code,

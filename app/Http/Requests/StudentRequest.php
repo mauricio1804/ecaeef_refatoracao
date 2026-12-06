@@ -3,12 +3,17 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\NormalizesDates;
-use Closure;
-use App\Models\Student;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Rules\PersonName;
+use App\Rules\SafeText;
 use App\Rules\UniqueDigits;
 use App\Rules\ValidBrazilianPhone;
 use App\Rules\ValidCpf;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,20 +40,36 @@ class StudentRequest extends FormRequest
             'phone' => ['required', 'string', 'max:255', new ValidBrazilianPhone],
             // Idade mínima do aluno: 15 anos.
             'date_birth' => ['required', 'date_format:'.self::DATE_FORMAT, 'after:01/01/1900', 'before_or_equal:'.now()->subYears(15)->format(self::DATE_FORMAT)],
-            'gender' => ['required', 'string', Rule::in(Student::GENDERS)],
-            'occupation' => ['required', 'string', 'max:255', 'regex:/\pL/u'],
-            'is_retired' => ['required', 'boolean'],
-            'marital_status' => ['required', 'string', Rule::in(Student::MARITAL_STATUSES)],
-            'education_level' => ['required', 'string', Rule::in(Student::EDUCATION_LEVELS)],
-            'social_class' => ['required', 'string', Rule::in(Student::INCOME_RANGES)],
-            'street' => ['nullable', 'string', 'max:255'],
+            'gender_id' => ['required', 'integer', Rule::exists(Gender::class, 'id')],
+            'occupation' => ['required', 'string', 'max:255', 'regex:/\pL/u', new SafeText],
+            'retirement_status_id' => ['required', 'integer', Rule::exists(RetirementStatus::class, 'id')],
+            'marital_status_id' => ['required', 'integer', Rule::exists(MaritalStatus::class, 'id')],
+            'education_level_id' => ['required', 'integer', Rule::exists(EducationLevel::class, 'id')],
+            'income_range_id' => ['required', 'integer', Rule::exists(IncomeRange::class, 'id')],
+            'street' => ['nullable', 'string', 'max:255', new SafeText],
             'number' => ['nullable', 'integer', 'min:1', 'max:999999'],
-            'neighborhood' => ['nullable', 'string', 'max:255'],
+            'complement' => ['nullable', 'string', 'max:255', new SafeText],
+            'neighborhood' => ['nullable', 'string', 'max:255', new SafeText],
             'city' => ['nullable', 'string', 'max:255', 'regex:/^[\pL\pM\s\'.\-]+$/u'],
             'zip_code' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/', 'not_regex:/^(\d)\1{4}-?\1{3}$/'],
             'emergency_contact_name' => ['nullable', 'required_with:emergency_contact_phone,emergency_contact_kinship', 'string', 'max:255', new PersonName],
-            'emergency_contact_kinship' => ['nullable', 'string', 'max:100', 'regex:/\pL/u'],
+            'emergency_contact_kinship' => ['nullable', 'string', 'max:100', 'regex:/\pL/u', new SafeText],
             'emergency_contact_phone' => ['nullable', 'required_with:emergency_contact_name', 'string', 'max:255', new ValidBrazilianPhone, $this->differentFromStudentPhone()],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'gender_id' => 'sexo',
+            'retirement_status_id' => 'aposentado(a)',
+            'marital_status_id' => 'estado civil',
+            'education_level_id' => 'escolaridade',
+            'income_range_id' => 'renda mensal',
+            'complement' => 'complemento',
         ];
     }
 
@@ -72,7 +93,7 @@ class StudentRequest extends FormRequest
     private function differentFromStudentPhone(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            $digits = fn ($phone): string => (string) preg_replace('/\D/', '', (string) $phone);
+            $digits = fn ($phone): string => is_string($phone) ? (string) preg_replace('/\D/', '', $phone) : '';
 
             if ($digits($value) !== '' && $digits($value) === $digits($this->input('phone'))) {
                 $fail('O telefone de emergência deve ser diferente do telefone do aluno.');
@@ -82,11 +103,11 @@ class StudentRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->filled('document_number')) {
+        if (is_string($this->input('document_number')) && $this->filled('document_number')) {
             $this->merge(['document_number' => preg_replace('/\D/', '', (string) $this->input('document_number'))]);
         }
 
-        if ($this->filled('email')) {
+        if (is_string($this->input('email')) && $this->filled('email')) {
             $this->merge(['email' => mb_strtolower(trim((string) $this->input('email')))]);
         }
     }

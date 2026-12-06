@@ -2,7 +2,26 @@
     /** @var \App\Models\Student|null $student */
     $student ??= null;
     $value = fn (string $field) => old($field, $student?->{$field});
-    $retired = old('is_retired', $student ? (string) (int) $student->is_retired : null);
+    $selected = fn (string $field) => ($current = $value($field)) === null ? null : (string) $current;
+
+    // CPF é gravado só com dígitos; a máscara 000.000.000-00 existe apenas na tela.
+    $cpfDigits = preg_replace('/\D/', '', (string) $value('document_number'));
+    $cpf = strlen($cpfDigits) === 11
+        ? substr($cpfDigits, 0, 3).'.'.substr($cpfDigits, 3, 3).'.'.substr($cpfDigits, 6, 3).'-'.substr($cpfDigits, 9, 2)
+        : $value('document_number');
+
+    // Telefones já salvos sem formatação aparecem com a mesma máscara usada na digitação.
+    $phone = function (string $field) use ($value) {
+        $digits = preg_replace('/\D/', '', (string) $value($field));
+
+        return match (strlen($digits)) {
+            11 => '('.substr($digits, 0, 2).') '.substr($digits, 2, 5).'-'.substr($digits, 7),
+            10 => '('.substr($digits, 0, 2).') '.substr($digits, 2, 4).'-'.substr($digits, 6),
+            default => $value($field),
+        };
+    };
+
+    $select = fn (string $field, string $label, $options) => compact('field', 'label', 'options');
 @endphp
 
 <form method="POST" action="{{ $student ? route('students.update', $student) : route('students.store') }}" class="app-stack">
@@ -19,61 +38,30 @@
 
         <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
             <flux:input name="name" :label="__('Name')" :value="$value('name')" required autofocus />
-            <flux:input name="document_number" :label="__('Document Number')" :value="$value('document_number')" required />
-            <flux:input name="email" type="email" :label="__('Email')" :value="$value('email')" required />
-            <flux:input name="phone" :label="__('Phone')" :value="$value('phone')" placeholder="(11) 98765-4321" required />
+            <flux:input name="document_number" :label="__('Document Number')" :value="$cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" data-cpf-mask required />
+            <flux:input name="email" type="email" :label="__('Email')" :value="$value('email')" placeholder="nome@exemplo.com" required />
+            <flux:input name="phone" :label="__('Phone')" :value="$phone('phone')" placeholder="(11) 98765-4321" inputmode="numeric" maxlength="15" data-phone-mask required />
             <flux:input name="date_birth" type="text" inputmode="numeric" maxlength="10" placeholder="00/00/0000" data-date-mask :label="__('Date birth')" :value="old('date_birth', $student?->date_birth?->format('d/m/Y'))" required />
-
-            <div class="space-y-2">
-                <label for="gender" class="app-label">{{ __('Gender') }}<span class="app-required">*</span></label>
-                <select id="gender" name="gender" class="app-input" required>
-                    <option value="" disabled @selected($value('gender') === null)>Selecione</option>
-                    @foreach (\App\Models\Student::GENDERS as $option)
-                        <option value="{{ $option }}" @selected($value('gender') === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </div>
 
             <flux:input name="occupation" :label="__('Occupation')" :value="$value('occupation')" required />
 
-            <div class="space-y-2">
-                <label for="is_retired" class="app-label">Aposentado(a)?<span class="app-required">*</span></label>
-                <select id="is_retired" name="is_retired" class="app-input" required>
-                    <option value="" disabled @selected($retired === null)>Selecione</option>
-                    <option value="0" @selected($retired === '0')>Não</option>
-                    <option value="1" @selected($retired === '1')>Sim</option>
-                </select>
-            </div>
-
-            <div class="space-y-2">
-                <label for="marital_status" class="app-label">{{ __('Marital status') }}<span class="app-required">*</span></label>
-                <select id="marital_status" name="marital_status" class="app-input" required>
-                    <option value="" disabled @selected($value('marital_status') === null)>Selecione</option>
-                    @foreach (\App\Models\Student::MARITAL_STATUSES as $option)
-                        <option value="{{ $option }}" @selected($value('marital_status') === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="space-y-2">
-                <label for="education_level" class="app-label">{{ __('Education level') }}<span class="app-required">*</span></label>
-                <select id="education_level" name="education_level" class="app-input" required>
-                    <option value="" disabled @selected($value('education_level') === null)>Selecione</option>
-                    @foreach (\App\Models\Student::EDUCATION_LEVELS as $option)
-                        <option value="{{ $option }}" @selected($value('education_level') === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="space-y-2">
-                <label for="social_class" class="app-label">Renda mensal (pessoa ou família)<span class="app-required">*</span></label>
-                <select id="social_class" name="social_class" class="app-input" required>
-                    <option value="" disabled @selected($value('social_class') === null)>Selecione</option>
-                    @foreach (\App\Models\Student::INCOME_RANGES as $option)
-                        <option value="{{ $option }}" @selected($value('social_class') === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @foreach ([
+                $select('gender_id', __('Gender'), $genders),
+                $select('retirement_status_id', 'Aposentado(a)?', $retirementStatuses),
+                $select('marital_status_id', __('Marital status'), $maritalStatuses),
+                $select('education_level_id', __('Education level'), $educationLevels),
+                $select('income_range_id', 'Renda mensal (pessoa ou família)', $incomeRanges),
+            ] as $lookup)
+                <div class="space-y-2">
+                    <label for="{{ $lookup['field'] }}" class="app-label">{{ $lookup['label'] }}<span class="app-required">*</span></label>
+                    <select id="{{ $lookup['field'] }}" name="{{ $lookup['field'] }}" class="app-input" required>
+                        <option value="" disabled @selected($selected($lookup['field']) === null)>Selecione</option>
+                        @foreach ($lookup['options'] as $option)
+                            <option value="{{ $option->id }}" @selected($selected($lookup['field']) === (string) $option->id)>{{ $option->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endforeach
         </div>
     </div>
 
@@ -102,6 +90,7 @@
             <flux:input id="neighborhood" name="neighborhood" :label="__('Neighborhood')" :value="$value('neighborhood')" />
             <flux:input id="city" name="city" :label="__('City')" :value="$value('city')" />
             <flux:input id="number" name="number" type="number" :label="__('Number')" :value="$value('number')" />
+            <flux:input id="complement" name="complement" :label="__('Complement')" :value="$value('complement')" placeholder="Apto, bloco, casa, referência..." />
         </div>
     </div>
 
@@ -114,7 +103,7 @@
         <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
             <flux:input name="emergency_contact_name" :label="__('Name')" :value="$value('emergency_contact_name')" />
             <flux:input name="emergency_contact_kinship" :label="__('Kinship')" :value="$value('emergency_contact_kinship')" />
-            <flux:input name="emergency_contact_phone" :label="__('Phone')" :value="$value('emergency_contact_phone')" placeholder="(11) 98765-4321" />
+            <flux:input name="emergency_contact_phone" :label="__('Phone')" :value="$phone('emergency_contact_phone')" placeholder="(11) 98765-4321" inputmode="numeric" maxlength="15" data-phone-mask />
         </div>
     </div>
 

@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
@@ -86,16 +91,16 @@ class TeacherDeactivationTest extends TestCase
         $teacher = User::factory()->create(['name' => 'Bruno Lima']);
         $student = Student::query()->create([
             'name' => 'Maria Souza', 'document_number' => '52998224725', 'email' => 'maria@example.com',
-            'phone' => '11987654321', 'date_birth' => '1958-03-15', 'gender' => 'Feminino', 'occupation' => 'Professora',
-            'is_retired' => true, 'marital_status' => 'Casado(a)', 'education_level' => 'Superior completo',
-            'social_class' => 'De 2 a 4 salários mínimos',
+            'phone' => '11987654321', 'date_birth' => '1958-03-15', 'gender_id' => Gender::idFor('Feminino'), 'occupation' => 'Professora',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'), 'marital_status_id' => MaritalStatus::idFor('Casado(a)'), 'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 2 a 4 salários mínimos'),
         ]);
         $sheet = Sheet::query()->create(['student_id' => $student->id, 'user_id' => $teacher->id]);
 
         $this->actingAs($admin)->patch(route('teachers.deactivate', $teacher));
         $this->assertSame($teacher->id, $sheet->fresh()->user_id);
 
-        $other = Student::query()->create([...$student->only(['phone', 'gender', 'occupation', 'is_retired', 'marital_status', 'education_level', 'social_class']),
+        $other = Student::query()->create([...$student->only(['phone', 'gender_id', 'occupation', 'retirement_status_id', 'marital_status_id', 'education_level_id', 'income_range_id']),
             'name' => 'João Pereira', 'document_number' => '11144477735', 'email' => 'joao@example.com', 'date_birth' => '1960-01-01']);
 
         $this->actingAs($admin)

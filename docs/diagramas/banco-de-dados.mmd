@@ -1,0 +1,257 @@
+%% Diagrama entidade-relacionamento do eCAEEF (tabelas da aplicação; as do framework foram omitidas).
+%% Regerar a imagem: docs/diagramas/gerar.sh
+erDiagram
+    users {
+        bigint id PK
+        string name
+        string email UK
+        timestamp email_verified_at
+        string password
+        string document_number UK "CPF, só números"
+        string phone
+        date date_birth
+        string role "teacher | admin"
+        timestamp deactivated_at "null = ativa"
+        text two_factor_secret
+        timestamp deleted_at "sem uso"
+    }
+    students {
+        bigint id PK
+        string name
+        string document_number UK "CPF"
+        string email UK
+        string phone
+        date date_birth
+        bigint gender_id FK
+        string occupation
+        bigint retirement_status_id FK
+        boolean is_active
+        bigint marital_status_id FK
+        bigint education_level_id FK
+        bigint income_range_id FK "faixa de renda"
+        string street
+        int number
+        string complement
+        string neighborhood
+        string city
+        string zip_code
+        string emergency_contact_name
+        string emergency_contact_kinship
+        string emergency_contact_phone
+        timestamp deleted_at
+    }
+    genders {
+        bigint id PK
+        string name UK "sexo"
+        smallint sort_order
+    }
+    retirement_statuses {
+        bigint id PK
+        string name UK "aposentado"
+        smallint sort_order
+    }
+    marital_statuses {
+        bigint id PK
+        string name UK "estado civil"
+        smallint sort_order
+    }
+    education_levels {
+        bigint id PK
+        string name UK "escolaridade"
+        smallint sort_order
+    }
+    income_ranges {
+        bigint id PK
+        string name UK "renda mensal"
+        smallint sort_order
+    }
+    sheets {
+        bigint id PK
+        bigint student_id FK
+        bigint user_id FK "professor responsável"
+    }
+    daily_records {
+        bigint id PK
+        bigint sheet_id FK
+        int pse
+        int systolic_pressure
+        int diastolic_pressure
+        int max_heart_rate
+        int resting_heart_rate
+        string comment
+    }
+    training_programs {
+        bigint id PK
+        bigint sheet_id FK
+        timestamp started_at
+        timestamp ended_at
+        text comment
+        timestamp deleted_at
+    }
+    training_programs_exercises {
+        bigint id PK
+        bigint training_program_id FK
+        bigint exercise_id FK
+        int series
+        int intensity
+        int repetition_number
+        int time_interval
+    }
+    exercises {
+        bigint id PK
+        string name
+    }
+    questionnaires {
+        bigint id PK
+        string name
+    }
+    questionnaire_questions {
+        bigint id PK
+        bigint questionnaire_id FK
+        string key "único por questionário"
+        text question
+    }
+    questionnaire_responses {
+        bigint id PK
+        bigint sheet_id FK
+        bigint question_id FK
+        text response
+    }
+    medicamentos_continuos {
+        bigint id PK
+        bigint sheet_id FK
+        string nome_comercial
+        string nome_cientifico
+        string dosagem
+        string posologia
+        date inicio
+    }
+    consultas_medicas {
+        bigint id PK
+        bigint sheet_id FK
+        string especialidade
+        date data_aproximada
+        text motivo
+    }
+    exames_adicionais {
+        bigint id PK
+        bigint sheet_id FK
+        string tipo_do_exame
+        date data_exame
+        string resultados_principais
+    }
+    appointments {
+        bigint id PK
+        bigint sheet_id FK
+        timestamp start_at "1º atendimento"
+        timestamp end_at "fim da recorrência"
+        tinyint weekday "0=dom ... 6=sáb"
+        smallint status "sempre 0"
+        smallint category
+        text comment
+        timestamp deleted_at
+    }
+    appointment_occurrences {
+        bigint id PK
+        bigint appointment_id FK
+        date appointment_date "único por atendimento"
+        smallint status "1 presente, 2 falta, 3 justificada"
+        text note "justificativa"
+        bigint rescheduled_appointment_id FK "reposição"
+    }
+    waiting_lists {
+        bigint id PK
+        string name
+        smallint priority
+        string phone
+        string other_contact
+        text comment
+        timestamp contacted_at
+        timestamp deleted_at
+    }
+    equipments {
+        bigint id PK
+        string name
+        string description
+        string asset_number UK "patrimônio"
+        int stock_quantity
+        timestamp deleted_at
+    }
+    loanees {
+        bigint id PK
+        string name
+        string cpf UK
+        string phone
+        timestamp deleted_at
+    }
+    equipment_loans {
+        bigint id PK
+        bigint loanee_id FK
+        bigint registered_by_id FK
+        timestamp loaned_at
+        timestamp due_at
+        timestamp returned_at
+        smallint status
+        timestamp deleted_at
+    }
+    equipment_loan_items {
+        bigint id PK
+        bigint loan_id FK
+        bigint equipment_id FK
+        int quantity
+        int returned_quantity
+        smallint status
+        timestamp deleted_at
+    }
+    classes {
+        bigint id PK
+        string name
+        timestamp deleted_at
+    }
+    class_equipment_allocations {
+        bigint id PK
+        bigint class_id FK
+        bigint equipment_id FK
+        int quantity
+        timestamp deleted_at
+    }
+    audit_logs {
+        bigint id PK
+        bigint user_id FK "null = sistema"
+        string event
+        string auditable_type
+        bigint auditable_id
+        json old_values
+        json new_values
+        string ip_address
+        string url
+        timestamp created_at
+    }
+
+    users ||--o{ sheets : "responsável"
+    genders ||--o{ students : "sexo"
+    retirement_statuses ||--o{ students : "aposentado"
+    marital_statuses ||--o{ students : "estado civil"
+    education_levels ||--o{ students : "escolaridade"
+    income_ranges ||--o{ students : "renda"
+    students ||--o| sheets : "tem"
+    sheets ||--o{ daily_records : ""
+    sheets ||--o{ training_programs : ""
+    training_programs ||--o{ training_programs_exercises : ""
+    exercises ||--o{ training_programs_exercises : ""
+    sheets ||--o{ questionnaire_responses : ""
+    questionnaires ||--o{ questionnaire_questions : ""
+    questionnaire_questions ||--o{ questionnaire_responses : ""
+    sheets ||--o{ medicamentos_continuos : ""
+    sheets ||--o{ consultas_medicas : ""
+    sheets ||--o{ exames_adicionais : ""
+    sheets ||--o{ appointments : ""
+    appointments ||--o{ appointment_occurrences : ""
+    appointment_occurrences |o--o| appointments : "reposição"
+    users ||--o{ audit_logs : "fez"
+    loanees ||--o{ equipment_loans : ""
+    users ||--o{ equipment_loans : "registrou"
+    equipment_loans ||--o{ equipment_loan_items : ""
+    equipments ||--o{ equipment_loan_items : ""
+    classes ||--o{ class_equipment_allocations : ""
+    equipments ||--o{ class_equipment_allocations : ""

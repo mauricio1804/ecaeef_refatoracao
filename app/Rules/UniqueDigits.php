@@ -5,6 +5,7 @@ namespace App\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
  * Checks uniqueness comparing only the digits of the value, so documents and phones typed with
@@ -22,10 +23,14 @@ class UniqueDigits implements ValidationRule
     ) {}
 
     /**
-     * @param  Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
+        if (! is_string($value) && ! is_int($value)) {
+            return; // outras regras do campo (string, CPF...) já recusam valores que não são texto
+        }
+
         $digits = (string) preg_replace('/\D/', '', (string) $value);
 
         if ($digits === '') {

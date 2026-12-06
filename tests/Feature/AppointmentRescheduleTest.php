@@ -4,11 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Appointment;
 use App\Models\AppointmentOccurrence;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class AppointmentRescheduleTest extends TestCase
@@ -32,9 +38,9 @@ class AppointmentRescheduleTest extends TestCase
         $this->teacher = User::factory()->create();
         $student = Student::query()->create([
             'name' => 'Maria Souza', 'document_number' => '52998224725', 'email' => 'maria@example.com',
-            'phone' => '11987654321', 'date_birth' => '1958-03-15', 'gender' => 'Feminino', 'occupation' => 'Professora',
-            'is_retired' => true, 'marital_status' => 'Casado(a)', 'education_level' => 'Superior completo',
-            'social_class' => 'De 2 a 4 salários mínimos',
+            'phone' => '11987654321', 'date_birth' => '1958-03-15', 'gender_id' => Gender::idFor('Feminino'), 'occupation' => 'Professora',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'), 'marital_status_id' => MaritalStatus::idFor('Casado(a)'), 'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 2 a 4 salários mínimos'),
         ]);
         $this->sheet = Sheet::query()->create(['student_id' => $student->id, 'user_id' => $this->teacher->id]);
 
@@ -193,7 +199,7 @@ class AppointmentRescheduleTest extends TestCase
     /**
      * @param  array<string, mixed>  $data
      */
-    private function mark(array $data): \Illuminate\Testing\TestResponse
+    private function mark(array $data): TestResponse
     {
         return $this->actingAs($this->teacher)->patch(
             route('appointments.occurrences.update', [$this->appointment, $this->occurrenceDate->toDateString()]),

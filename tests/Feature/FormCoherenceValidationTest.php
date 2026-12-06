@@ -3,10 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\DailyRecord;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
 use App\Models\Questionnaire;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\WaitingList;
 use App\Questionnaires\AvaliacaoFuncionalQuestionnaire;
 use App\Questionnaires\PerfilBioquimicoQuestionnaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,7 +72,7 @@ class FormCoherenceValidationTest extends TestCase
             ->post(route('waitingLists.store'), [...$payload, 'name' => 'Outra Pessoa', 'phone' => '11987654321'])
             ->assertSessionHasErrors('phone');
 
-        $existing = \App\Models\WaitingList::query()->sole();
+        $existing = WaitingList::query()->sole();
 
         $this->actingAs($user)
             ->put(route('waitingLists.update', $existing), [...$payload, 'priority' => 2])
@@ -78,7 +85,7 @@ class FormCoherenceValidationTest extends TestCase
 
         $this->actingAs($teacher)
             ->post(route('dailyRecords.store', $sheet), [
-                'pse' => \App\Models\DailyRecord::PSE_MAX + 1,
+                'pse' => DailyRecord::PSE_MAX + 1,
                 'systolic_pressure' => 120,
                 'diastolic_pressure' => 80,
                 'max_heart_rate' => 150,
@@ -92,13 +99,13 @@ class FormCoherenceValidationTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('students.store'), $this->studentData(['education_level' => 'Superior', 'social_class' => 'A']))
-            ->assertSessionHasErrors(['education_level', 'social_class']);
+            ->post(route('students.store'), $this->studentData(['education_level_id' => 999999, 'income_range_id' => 999999]))
+            ->assertSessionHasErrors(['education_level_id', 'income_range_id']);
 
         $this->actingAs($user)
             ->post(route('students.store'), $this->studentData([
-                'education_level' => 'Superior incompleto',
-                'social_class' => 'Até 1 salário mínimo',
+                'education_level_id' => EducationLevel::idFor('Superior incompleto'),
+                'income_range_id' => IncomeRange::idFor('Até 1 salário mínimo'),
             ]))
             ->assertSessionHasNoErrors();
 
@@ -356,12 +363,12 @@ class FormCoherenceValidationTest extends TestCase
             'email' => 'maria@example.com',
             'phone' => '(11) 98765-4321',
             'date_birth' => '15/03/1958',
-            'gender' => 'Feminino',
+            'gender_id' => Gender::idFor('Feminino'),
             'occupation' => 'Professora',
-            'is_retired' => '1',
-            'marital_status' => 'Casado(a)',
-            'education_level' => 'Superior completo',
-            'social_class' => 'De 10 a 20 salários mínimos',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
+            'marital_status_id' => MaritalStatus::idFor('Casado(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 10 a 20 salários mínimos'),
             ...$overrides,
         ];
     }
@@ -374,7 +381,7 @@ class FormCoherenceValidationTest extends TestCase
         return Student::query()->create([
             ...$this->studentData(),
             'date_birth' => '1958-03-15',
-            'is_retired' => true,
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
             ...$overrides,
         ]);
     }

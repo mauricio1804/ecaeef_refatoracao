@@ -4,17 +4,18 @@ namespace App\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
 class ValidCpf implements ValidationRule
 {
     /**
      * Run the validation rule.
      *
-     * @param  Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $cpf = preg_replace('/\D/', '', (string) $value);
+        $cpf = is_string($value) || is_int($value) ? preg_replace('/\D/', '', (string) $value) : null;
 
         if (! is_string($cpf) || ! $this->isValid($cpf)) {
             $fail('O campo :attribute não é um CPF válido.');

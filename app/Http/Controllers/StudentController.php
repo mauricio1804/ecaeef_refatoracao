@@ -3,9 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentRequest;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -31,7 +37,7 @@ class StudentController extends Controller
      */
     public function create(): View
     {
-        return view('students.create');
+        return view('students.create', $this->formOptions());
     }
 
     /**
@@ -77,7 +83,7 @@ class StudentController extends Controller
      */
     public function edit(Student $student): View
     {
-        return view('students.edit', compact('student'));
+        return view('students.edit', ['student' => $student, ...$this->formOptions()]);
     }
 
     /**
@@ -92,5 +98,21 @@ class StudentController extends Controller
         return redirect()
             ->route('students.index')
             ->with('status', 'Aluno atualizado com sucesso.');
+    }
+
+    /**
+     * Opções dos selects do cadastro, vindas das tabelas de domínio.
+     *
+     * @return array<string, Collection<int, mixed>>
+     */
+    private function formOptions(): array
+    {
+        return [
+            'genders' => Gender::options(),
+            'retirementStatuses' => RetirementStatus::options(),
+            'maritalStatuses' => MaritalStatus::options(),
+            'educationLevels' => EducationLevel::options(),
+            'incomeRanges' => IncomeRange::options(),
+        ];
     }
 }

@@ -2,7 +2,7 @@
 
 Este documento explica **como o banco de dados do sistema da Clínica Escola de Educação Física (CAEEF) está organizado**, por que ele foi modelado assim e como trabalhar com ele no código. Leia antes de criar migrations, mexer em questionários ou escrever relatórios.
 
-> O diagrama completo das tabelas está em [`Diagrama de classes.png`](<../Diagrama de classes.png>), na raiz do projeto. Este guia segue a mesma divisão, mas explica o *porquê* de cada parte.
+> O diagrama completo das tabelas, com todas as colunas, está em [`diagramas/banco-de-dados.mmd`](diagramas/banco-de-dados.mmd). Este guia segue a mesma divisão, mas explica o *porquê* de cada parte. Para o contexto geral, comece por [README.md](README.md).
 
 ---
 
@@ -35,7 +35,7 @@ Este documento explica **como o banco de dados do sistema da Clínica Escola de 
 |---|---|
 | Framework | Laravel 13 (Eloquent ORM) |
 | Banco em uso | MySQL, no container `mysql` (veja `.env`) |
-| Banco dos testes | SQLite em memória (`DB_CONNECTION=sqlite DB_DATABASE=:memory:`) |
+| Banco dos testes | MySQL, banco `testing` (definido em `phpunit.xml`) |
 | Migrations | `database/migrations/` e `database/migrations/Estoque/` |
 | Models | `app/Models/` e `app/Models/Estoque/` |
 | Seeders | `database/seeders/` |
@@ -75,11 +75,11 @@ Aluno (students) ──1:1──> Ficha (sheets) <──N:1── Professor resp
                               └── atendimentos agendados   (appointments)
 ```
 
-**Por que existe a ficha?** Ela liga **um aluno** a **um professor responsável**. É por ela que o sistema decide quem pode ver os dados de saúde: a `SheetPolicy` (`app/Policies/SheetPolicy.php`) só libera o professor dono da ficha ou um administrador. Todas as rotas `/sheets/{sheet}/...` passam por essa verificação (`routes/web.php`, grupo `can:view,sheet`).
+**Por que existe a ficha?** Ela liga **um aluno** a **um professor responsável** e reúne todo o histórico clínico. O acesso às rotas `/sheets/{sheet}/...` passa pela `SheetPolicy` (`app/Policies/SheetPolicy.php`, grupo `can:view,sheet` em `routes/web.php`). **Hoje ela libera qualquer usuário logado**: todo professor abre e preenche qualquer ficha. Se a regra mudar, basta alterar esse método.
 
 **Regras importantes:**
 
-- Na prática, cada aluno tem **uma única ficha**. A ficha é criada pelo botão "Ficha" da lista de alunos (`SheetController::store`, com `firstOrCreate` por `student_id`).
+- Na prática, cada aluno tem **uma única ficha**. A ficha é criada pelo botão "Ficha" da lista de alunos (`SheetController::store`, com `firstOrCreate` por `student_id`), e **quem a criou vira o professor responsável**. Abrir a ficha de novo, por outro professor, não muda o responsável.
 - **Trocar o professor de um aluno não cria outra ficha:** o administrador altera o `user_id` da ficha existente (Configurações > Admin). O histórico clínico continua junto.
 - ⚠️ A unicidade "um aluno, uma ficha" é garantida **só pelo código**. Não existe índice `unique` em `sheets.student_id` (veja a [seção 7](#7-pontos-de-atenção-e-dívidas-técnicas)).
 
@@ -87,7 +87,7 @@ Aluno (students) ──1:1──> Ficha (sheets) <──N:1── Professor resp
 
 ## 3. Mapa dos módulos
 
-Diagrama simplificado das relações. O GitHub e o VS Code com extensão de Mermaid desenham este bloco; as colunas completas estão no diagrama PNG.
+Diagrama simplificado das relações. O GitHub e o VS Code com extensão de Mermaid desenham este bloco. Para as classes com atributos e métodos, veja [diagrama-de-classes.md](diagrama-de-classes.md); o diagrama completo do banco, com todas as colunas, está em [`diagramas/banco-de-dados.mmd`](diagramas/banco-de-dados.mmd) (o GitHub desenha o arquivo; para gerar a imagem, rode `docs/diagramas/gerar.sh`).
 
 ```mermaid
 erDiagram
@@ -105,6 +105,7 @@ erDiagram
     sheets ||--o{ exames_adicionais : ""
     sheets ||--o{ appointments : ""
     appointments ||--o{ appointment_occurrences : ""
+    appointment_occurrences |o--o| appointments : "reposição"
     users ||--o{ audit_logs : "fez"
     loanees ||--o{ equipment_loans : ""
     users ||--o{ equipment_loans : "registrou"
@@ -117,7 +118,7 @@ erDiagram
 | Módulo | Tabelas | Depende da ficha? |
 |---|---|---|
 | Usuários e acesso | `users`, `password_reset_tokens`, `sessions` | Não |
-| Alunos | `students` | Não |
+| Alunos | `students` + tabelas de domínio `genders`, `retirement_statuses`, `marital_statuses`, `education_levels`, `income_ranges` | Não |
 | Ficha | `sheets` | É a própria |
 | Acompanhamento | `daily_records`, `training_programs`, `training_programs_exercises`, `exercises` | Sim |
 | Questionários | `questionnaires`, `questionnaire_questions`, `questionnaire_responses` | Respostas, sim |
@@ -144,19 +145,23 @@ Model: `App\Models\User`
 | `id` | bigint | PK |
 | `name`, `email` | string | `email` é único |
 | `password` | string | Sempre com hash (cast `hashed`). Nunca grave senha em texto puro. |
-| `document_number` | string | CPF, único. Validado com `App\Rules\ValidCpf`. |
+| `document_number` | string | CPF, único, gravado **só com números**. Validado com `ValidCpf` e `UniqueDigits` (a unicidade ignora a máscara). |
 | `phone` | string | Validado com `App\Rules\ValidBrazilianPhone` |
 | `date_birth` | date | |
 | `role` | string(20) | `teacher` (padrão) ou `admin`. Constantes `User::ROLE_TEACHER` e `User::ROLE_ADMIN`. |
+| `deactivated_at` | timestamp, null | Preenchido quando um administrador **desativa** a conta. `null` = ativa. Use `$user->isActive()` e o scope `User::active()`. |
 | `two_factor_*` | text/timestamp, null | Usadas pelo Fortify quando o 2FA está ligado |
 | `email_verified_at`, `remember_token` | | Padrão do Laravel |
 | `deleted_at` | timestamp, null | ⚠️ Existe, mas o model **não** usa soft delete |
 
 **Papéis:**
-- `admin` vê todas as fichas e acessa Configurações > Professores, Admin e Auditoria, além da exportação de todos os alunos. A checagem no código é `$user->isAdmin()`, ou o gate `can:admin` nas rotas.
-- `teacher` vê apenas as fichas em que `sheets.user_id` é o próprio `id`.
-- A migration `2026_10_27_000001_add_role_to_users_table` promoveu a **conta mais antiga** a administrador, para o sistema nunca ficar sem admin.
+- `teacher` e `admin` abrem **todas** as fichas, veem o calendário completo e exportam os alunos.
+- Só `admin` acessa Configurações > Professores (cadastrar, mudar perfil, desativar e reativar contas), Admin (transferir alunos) e Auditoria. A checagem no código é `$user->isAdmin()`, ou o gate `can:admin` nas rotas.
+- **Ninguém altera o perfil nem desativa a própria conta**: assim sempre sobra ao menos um administrador.
+- A migration `2026_10_27_000001_add_role_to_users_table` promoveu a **conta mais antiga** a administrador.
 - O cadastro público está **desligado** (`config/fortify.php`). Contas novas são criadas por um admin em Configurações > Professores.
+
+**Desativação.** Uma conta com `deactivated_at` preenchido não entra (`Fortify::authenticateUsing`) e, se estiver logada, é desconectada na próxima requisição (middleware `EnsureUserIsActive`). Nada é apagado: as fichas continuam com `user_id` dela até um administrador transferir os alunos.
 
 `password_reset_tokens` e `sessions` são tabelas padrão do Laravel; o código da aplicação não mexe nelas.
 
@@ -167,23 +172,24 @@ Model: `App\Models\Student` (usa `SoftDeletes`)
 
 | Grupo | Colunas | Observação |
 |---|---|---|
-| Identificação | `name`, `document_number` (CPF, único), `email` (único), `phone`, `date_birth` | Obrigatórios |
-| Perfil | `gender`, `occupation`, `is_retired`, `marital_status`, `education_level`, `social_class` | Obrigatórios |
+| Identificação | `name`, `document_number` (CPF, único, só números), `email` (único, minúsculo), `phone`, `date_birth` (mínimo 15 anos) | Obrigatórios |
+| Perfil | `occupation` (texto) e as FKs `gender_id`, `retirement_status_id`, `marital_status_id`, `education_level_id`, `income_range_id` | Obrigatórios. As FKs apontam para as tabelas de domínio abaixo |
 | Situação | `is_active` (boolean, padrão `true`), `deleted_at` | Veja "Desativação" abaixo |
-| Endereço | `street`, `number`, `neighborhood`, `city`, `zip_code` | Opcionais. O CEP preenche o endereço pela API ViaCEP, no navegador. |
+| Endereço | `street`, `number`, `complement`, `neighborhood`, `city`, `zip_code` | Opcionais. O CEP preenche o endereço pela API ViaCEP, no navegador. |
 | Emergência | `emergency_contact_name`, `emergency_contact_kinship`, `emergency_contact_phone` | Opcionais |
 | Não usado | `email_verified_at` | Herança do modelo de usuário, sem uso |
 
-**Listas fechadas.** As colunas abaixo são `string` no banco, mas só aceitam os valores definidos em constantes no model. As constantes alimentam tanto a validação (`StudentRequest`) quanto os `<select>` da tela:
+**Tabelas de domínio (listas fechadas).** Sexo, aposentadoria, estado civil, escolaridade e renda mensal ficam em tabelas próprias, ligadas a `students` por chave estrangeira (`restrictOnDelete`: uma opção em uso não pode ser apagada). Todas têm a mesma estrutura: `id`, `name` (único), `sort_order` (ordem no `<select>`) e timestamps. Os models compartilham o trait `App\Models\Concerns\IsStudentLookup` (`options()`, `idFor($nome)`, relação `students()`).
 
-| Coluna | Constante | Valores |
-|---|---|---|
-| `gender` | `Student::GENDERS` | Feminino, Masculino, Outro, Prefiro não informar |
-| `marital_status` | `Student::MARITAL_STATUSES` | Solteiro(a), Casado(a), Divorciado(a), Viúvo(a), União estável |
-| `education_level` | `Student::EDUCATION_LEVELS` | Fundamental, Médio, Técnico, Superior, Pós-graduação |
-| `social_class` | `Student::SOCIAL_CLASSES` | A, B, C, D, E |
+| Tabela | Model | FK em `students` | Valores iniciais |
+|---|---|---|---|
+| `genders` | `Gender` | `gender_id` | Feminino, Masculino, Outro, Prefiro não informar |
+| `retirement_statuses` | `RetirementStatus` | `retirement_status_id` | Não, Sim (`$student->isRetired()`) |
+| `marital_statuses` | `MaritalStatus` | `marital_status_id` | Solteiro(a), Casado(a), Divorciado(a), Viúvo(a), União estável, Outro |
+| `education_levels` | `EducationLevel` | `education_level_id` | Fundamental incompleto/completo, Médio incompleto/completo, Técnico, Superior incompleto/completo, Pós-graduação |
+| `income_ranges` | `IncomeRange` | `income_range_id` | **Renda mensal** da pessoa ou família: Até 1, De 1 a 2, De 2 a 4, De 4 a 10, De 10 a 20, Acima de 20 salários mínimos |
 
-Para incluir uma opção nova, **altere só a constante**. Não precisa de migration.
+Os valores iniciais são inseridos pela própria migration `2026_11_24_000001_normalize_student_profile_fields`, que também converteu os textos antigos (`gender`, `is_retired`, `marital_status`, `education_level`, `social_class`) para os ids. Para **incluir ou renomear** uma opção, basta um `insert`/`update` na tabela (de preferência numa migration, para todos os ambientes ficarem iguais): os alunos apontam para o id, então renomear não quebra nenhum cadastro. O formulário e a validação (`exists`) leem direto das tabelas. Para listar alunos com os nomes, carregue `Student::PROFILE_RELATIONS` com `with()`.
 
 **Desativação.** O botão "Desativar" da lista grava `is_active = false` **e** faz soft delete (`deleted_at`). O aluno some das listagens, mas os dados continuam no banco. Para ver os desativados, use `Student::onlyTrashed()`; para restaurar, `$student->restore()` e `is_active = true`.
 
@@ -209,10 +215,10 @@ Indicadores coletados antes ou depois de cada atendimento. Model: `App\Models\Da
 | Coluna | Tipo | Faixa aceita pela validação (`DailyRecordRequest`) |
 |---|---|---|
 | `sheet_id` | FK → `sheets` | |
-| `pse` | int | 0 a 20 (Percepção Subjetiva de Esforço) |
-| `systolic_pressure` | int | 40 a 300 mmHg |
+| `pse` | int | `DailyRecord::PSE_MIN` a `PSE_MAX`, hoje **0 a 10** (Borg CR-10) |
+| `systolic_pressure` | int | 40 a 300 mmHg, **maior que a diastólica** |
 | `diastolic_pressure` | int | 20 a 200 mmHg |
-| `max_heart_rate` | int | 30 a 250 bpm |
+| `max_heart_rate` | int | 30 a 250 bpm, **não menor que a de repouso** |
 | `resting_heart_rate` | int | 30 a 220 bpm |
 | `comment` | string(255), null | |
 
@@ -328,13 +334,15 @@ Model: `App\Models\Appointment` (usa `SoftDeletes`)
 
 | Coluna | Tipo | Observação |
 |---|---|---|
-| `sheet_id` | FK → `sheets` (cascade) | Só fichas do próprio professor podem ser escolhidas |
+| `sheet_id` | FK → `sheets` (cascade) | Qualquer ficha de aluno **ativo** |
 | `start_at` | timestamp | Data e hora do **primeiro** atendimento, calculadas automaticamente |
 | `end_at` | timestamp | Data final da recorrência, com o mesmo horário |
 | `weekday` | tinyint | 0 = domingo … 6 = sábado (constantes `Appointment::SUNDAY` … `SATURDAY`) |
 | `category` | smallint | 0 = Avaliação, 1 = Treinamento, 2 = Consulta, 3 = Outro |
 | `status` | smallint | Sempre 0 (Agendado) na regra. A presença fica nas ocorrências. |
 | `comment` | text | |
+
+Um atendimento com `start_at` e `end_at` no **mesmo dia** é um atendimento **avulso**: é assim que as reposições (reagendamentos) são gravadas.
 
 Para saber se a regra gera atendimento numa data, use `$appointment->occursOn($data)`: a data precisa estar entre `start_at` e `end_at` e cair no `weekday` da regra.
 
@@ -346,8 +354,12 @@ Model: `App\Models\AppointmentOccurrence`
 | `appointment_id` | FK (cascade) |
 | `appointment_date` | O dia específico |
 | `status` | 1 = Presente, 2 = Falta, 3 = Falta justificada |
+| `note` | text, null. Observação da falta justificada (só gravada com status 3) |
+| `rescheduled_appointment_id` | FK → `appointments`, null (`nullOnDelete`). O atendimento avulso de **reposição**, quando a falta justificada foi reagendada |
 
-- A linha **só é criada quando o professor marca a presença** no calendário. Um dia sem linha aqui significa "Agendado, sem registro".
+- A linha **só é criada quando alguém marca algo** no calendário. Um dia sem linha aqui significa "Agendado, sem registro".
+- **Desfazer a marcação** apaga a linha (e a reposição pendente, se houver).
+- Presente e Falta só podem ser gravados do dia do atendimento em diante; Falta justificada pode ser antecipada.
 - Há índice único em (`appointment_id`, `appointment_date`): no máximo um status por dia.
 - O relatório de frequência (`App\Support\AttendanceReport`) lê exclusivamente esta tabela.
 
@@ -360,7 +372,7 @@ Pessoas interessadas que **ainda não são alunos**. A tabela é independente, s
 
 | Coluna | Observação |
 |---|---|
-| `name`, `phone` | Obrigatórios. O telefone é validado porque é usado para abrir o WhatsApp. |
+| `name`, `phone` | Obrigatórios. O telefone é validado porque é usado para abrir o WhatsApp, e é **único** entre os registros não excluídos (comparando só os dígitos). |
 | `priority` | smallint (0 a 32767). A lista é ordenada por esse campo. |
 | `other_contact`, `comment` | Opcionais |
 | `contacted_at` | `null` significa pendente; preenchido significa que a pessoa foi contatada (aba "Contatados") |
@@ -403,7 +415,9 @@ disponível = stock_quantity
            − quantity alocada em turmas
 ```
 
-Isso está em `Equipment::scopeWithAvailability()` e em `CreateEquipmentLoan::availableQuantity()`. O empréstimo é criado dentro de uma transação com `lockForUpdate()`, para evitar que dois usuários emprestem a última unidade ao mesmo tempo.
+Isso está em `Equipment::scopeWithAvailability()`, `Equipment::unitsInUse()` e `CreateEquipmentLoan::availableQuantity()`. O índice `(equipment_id, status)` em `equipment_loan_items` mantém esse cálculo rápido. O empréstimo é criado dentro de uma transação com `lockForUpdate()`, para evitar que dois usuários emprestem a última unidade ao mesmo tempo.
+
+**Editar e excluir equipamentos.** A quantidade em estoque não pode ficar abaixo de `unitsInUse()`. A exclusão é soft delete e fica bloqueada enquanto houver unidades em empréstimos abertos ou reservadas para turmas. Os itens de empréstimo continuam mostrando o equipamento excluído, porque a relação usa `withTrashed()`.
 
 **Reaproveitamento de pessoas.** Ao registrar um empréstimo, o `loanee` é localizado pelo CPF. Se ele existir, até mesmo apagado com soft delete, é restaurado e tem nome e telefone atualizados.
 
@@ -420,6 +434,8 @@ Model: `App\Models\AuditLog`. Tela: Configurações > Auditoria (só administrad
 | `old_values`, `new_values` | JSON só com os campos que mudaram. Senhas, tokens e segredos de 2FA **nunca** são gravados. |
 | `ip_address`, `url` | Origem da requisição |
 | `created_at` | Não existe `updated_at`: o log não é editado |
+
+**Não auditados:** `appointment_occurrences` (presenças), `waiting_lists` e as tabelas do Estoque.
 
 **Como funciona.** Os models não precisam de nenhum trait. O `AppServiceProvider::configureAuditing()` registra o `App\Observers\AuditObserver` em todos os models listados em `AuditLog::MODEL_LABELS`: Student, Sheet, DailyRecord, QuestionnaireResponse, MedicamentoContinuo, ConsultaMedica, ExameAdicional, TrainingProgram, Appointment e User.
 
@@ -481,9 +497,12 @@ Cada cadastro tem um FormRequest em `app/Http/Requests/`, usado no `store` e no 
 
 ```php
 $sheet = Sheet::query()
-    ->with(['student', 'user', 'dailyRecords', 'trainingPrograms.trainingProgramExercises.exercise'])
+    ->with(['student.gender', 'student.incomeRange', 'user', 'dailyRecords', 'trainingPrograms.trainingProgramExercises.exercise'])
     ->where('student_id', $studentId)
     ->firstOrFail();
+
+$sheet->student->gender->name;      // "Feminino"
+$sheet->student->incomeRange->name; // "De 2 a 4 salários mínimos"
 
 // Resposta de uma pergunta específica da Anamnese
 $resposta = QuestionnaireResponse::query()
@@ -527,10 +546,10 @@ Depois:
 5. Nas rotas aninhadas, confirme que o registro pertence à ficha da URL. Use o padrão `resolveX()` dos controllers existentes, por exemplo `$sheet->consultasMedicas()->whereKey($id)->firstOrFail()`.
 
 ### 6.6 Criar o primeiro administrador num banco novo
-`php artisan db:seed` cria `test@example.com` com senha `password` e papel `admin`. **Troque essa senha** em qualquer ambiente que não seja a sua máquina. Para promover outra conta:
+`php artisan db:seed` cria `test@example.com` com senha `password` e papel `admin`. **Troque essa senha** em qualquer ambiente que não seja a sua máquina. Para promover outra conta, use a tela **Configurações → Professores** (seletor "Perfil"). Pelo terminal, se ainda não houver nenhum admin:
 
 ```bash
-php artisan tinker --execute="App\Models\User::where('email', 'fulano@exemplo.com')->update(['role' => 'admin']);"
+sail artisan tinker --execute="App\Models\User::where('email', 'fulano@exemplo.com')->update(['role' => 'admin']);"
 ```
 
 ---
@@ -548,3 +567,15 @@ Problemas conhecidos, para não serem descobertos do jeito difícil:
 | 5 | Os questionários sem classe de definição (Medicamentos, Exames, Consultas) são identificados pelo **nome** (`'Exames Adicionais'`) | Renomear o questionário no banco quebra o link da tela e o PDF | Criar constantes de nome, como já existe `AnamneseQuestionnaire::NAME` |
 | 6 | Anamneses preenchidas antes de 27/10/2026 | Até então, "quantas quedas" e "quantas vezes tentou resolver" eram gravadas na mesma pergunta, e uma sobrescrevia a outra | Revisar as fichas antigas; o valor foi associado a `quantasQuedas` |
 | 7 | Mistura de idiomas nas tabelas (inglês × português) | Só confusão de leitura | Manter o idioma do módulo em que estiver trabalhando |
+
+Outros pontos de atenção do sistema (não só do banco), como fuso horário, exclusão de conta e a branch `equipments`, estão em [desenvolvimento.md](desenvolvimento.md#pontos-de-atenção-e-dívidas-técnicas).
+
+### Índices de desempenho
+Além das chaves primárias e estrangeiras, existem índices criados para as consultas mais frequentes (migration `2026_11_08_000005_add_performance_indexes`):
+
+| Tabela | Índice | Usado por |
+|---|---|---|
+| `equipment_loan_items` | (`equipment_id`, `status`) | Cálculo de disponibilidade (lista de equipamentos, novo empréstimo) |
+| `questionnaire_responses` | (`sheet_id`, `question_id`) | Carregar e exportar as respostas de uma ficha |
+| `appointment_occurrences` | único (`appointment_id`, `appointment_date`) e (`appointment_date`, `status`) | Calendário e frequência |
+| `equipment_loans` | `due_at` | Devoluções no calendário e ordenação por prazo |

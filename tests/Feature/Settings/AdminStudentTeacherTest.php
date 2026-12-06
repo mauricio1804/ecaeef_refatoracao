@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
@@ -100,12 +105,12 @@ class AdminStudentTeacherTest extends TestCase
             'email' => fake()->unique()->safeEmail(),
             'phone' => '11999999999',
             'date_birth' => '2000-01-01',
-            'gender' => 'Outro',
+            'gender_id' => Gender::idFor('Outro'),
             'occupation' => 'Estudante',
-            'is_retired' => false,
-            'marital_status' => 'Solteiro(a)',
-            'education_level' => 'Superior completo',
-            'social_class' => 'De 4 a 10 salários mínimos',
+            'retirement_status_id' => RetirementStatus::idFor('Não'),
+            'marital_status_id' => MaritalStatus::idFor('Solteiro(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 4 a 10 salários mínimos'),
         ], $attributes));
     }
 }

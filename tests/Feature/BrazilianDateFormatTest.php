@@ -3,8 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\ConsultaMedica;
+use App\Models\EducationLevel;
 use App\Models\Estoque\Equipment;
 use App\Models\Estoque\EquipmentLoan;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\TrainingProgram;
@@ -117,12 +122,12 @@ class BrazilianDateFormatTest extends TestCase
             'document_number' => '529.982.247-25',
             'email' => 'datas@example.com',
             'phone' => '(11) 98765-4321',
-            'gender' => 'Outro',
+            'gender_id' => Gender::idFor('Outro'),
             'occupation' => 'Aposentado',
-            'is_retired' => '1',
-            'marital_status' => 'Casado(a)',
-            'education_level' => 'Superior completo',
-            'social_class' => 'De 4 a 10 salários mínimos',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
+            'marital_status_id' => MaritalStatus::idFor('Casado(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 4 a 10 salários mínimos'),
             ...$overrides,
         ];
     }
@@ -132,7 +137,7 @@ class BrazilianDateFormatTest extends TestCase
         $student = Student::query()->create([
             ...$this->studentData(),
             'date_birth' => '1958-03-15',
-            'is_retired' => true,
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
         ]);
 
         return Sheet::query()->create(['user_id' => $user->id, 'student_id' => $student->id]);

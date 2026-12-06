@@ -3,9 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\EducationLevel;
+use App\Models\Gender;
+use App\Models\IncomeRange;
+use App\Models\MaritalStatus;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireQuestion;
 use App\Models\QuestionnaireResponse;
+use App\Models\RetirementStatus;
 use App\Models\Sheet;
 use App\Models\Student;
 use App\Models\User;
@@ -191,12 +196,12 @@ class PdfExportTest extends TestCase
             'email' => 'exportacao@example.com',
             'phone' => '(11) 98765-4321',
             'date_birth' => '1958-03-15',
-            'gender' => 'Outro',
+            'gender_id' => Gender::idFor('Outro'),
             'occupation' => 'Aposentado',
-            'is_retired' => true,
-            'marital_status' => 'Casado(a)',
-            'education_level' => 'Superior completo',
-            'social_class' => 'De 4 a 10 salários mínimos',
+            'retirement_status_id' => RetirementStatus::idFor('Sim'),
+            'marital_status_id' => MaritalStatus::idFor('Casado(a)'),
+            'education_level_id' => EducationLevel::idFor('Superior completo'),
+            'income_range_id' => IncomeRange::idFor('De 4 a 10 salários mínimos'),
         ]);
 
         return [$user, Sheet::query()->create(['user_id' => $user->id, 'student_id' => $student->id])];
