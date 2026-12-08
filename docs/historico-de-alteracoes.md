@@ -15,6 +15,8 @@ Adaptar a publicação ao servidor da Fábrica de Software: domínio `ecaeef.fab
 | Ponto | Antes | Agora |
 |---|---|---|
 | Proxy | O Laravel não confiava em nenhum proxy. Atrás do proxy, geraria links `http://` (CSS e JS bloqueados pelo navegador) e o log de auditoria gravaria o IP do gateway para todo mundo | Nova configuração `TRUSTED_PROXIES` (`config/app.php`). Com ela, o IP real e o protocolo vêm dos cabeçalhos `X-Forwarded-*`; com `APP_URL` em `https://`, todos os links saem em HTTPS. Vazio (padrão), nada muda no ambiente local |
+| Mensagens de senha | `lang/pt/validation.php` não tinha as regras de senha: aparecia `validation.password.symbols` no cadastro do admin, na troca de senha e no "Esqueci minha senha" | As cinco regras traduzidas (letra, maiúscula/minúscula, número, símbolo, senha vazada). Teste: `tests/Feature/PasswordRuleMessagesTest.php` |
+| `deploy.sh` como root | Arquivos criados no deploy (logs, caches, views) ficavam do root e o site não conseguia regravá-los | No final (e se falhar), devolve `storage/` e `bootstrap/cache/` ao `www-data` (`WEB_USER` muda o usuário). O aviso "storage link already exists" deixou de aparecer |
 | `.env.production.example` | Endereço e e-mail em branco | `APP_URL`, `TRUSTED_PROXIES` e Gmail (`smtp.gmail.com`, porta 587, conta do sistema) já preenchidos; falta só a senha de app |
 
 ### Ao publicar

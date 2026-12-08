@@ -179,7 +179,7 @@ Problemas que **já aconteceram** neste projeto:
 2. `php artisan key:generate` (**só uma vez**) e guarde uma cópia segura do `.env`.
 3. `./deploy.sh <branch>`: instala as dependências, gera o CSS/JS, roda as migrations e os questionários e recria os caches.
 4. Crie o primeiro administrador: `php artisan caeef:criar-admin`. Em produção o seeder **não** cria a conta `test@example.com`.
-5. Dê ao usuário do servidor web permissão de escrita em `storage/` e `bootstrap/cache/`.
+5. Dê ao usuário do servidor web permissão de escrita em `storage/` e `bootstrap/cache/`. Rodando como root, o `deploy.sh` já devolve essas pastas ao `www-data` no final (outro usuário: `WEB_USER=nginx ./deploy.sh`). Comandos `artisan` avulsos no servidor: rode como `sudo -u www-data php artisan ...`.
 6. Ative o HTTPS. O `.env` de produção exige cookie seguro (`SESSION_SECURE_COOKIE=true`).
    No servidor da Fábrica (`https://ecaeef.fabsoft.unicentro.br`), o HTTPS termina no proxy da Unicentro, que repassa as visitas em HTTP ao Nginx do container (porta 8000) pelo gateway `192.168.100.1`. Por isso o `.env` tem `TRUSTED_PROXIES=192.168.100.1`: o Laravel passa a ler o IP real de quem acessou (gravado no log de auditoria) e, com `APP_URL` em `https://`, gera todos os links em HTTPS (ver `AppServiceProvider::configureProxy`).
 7. Garanta o **OPcache** ligado no PHP.
@@ -189,6 +189,7 @@ Problemas que **já aconteceram** neste projeto:
 **Publicações seguintes:** `./deploy.sh <branch>`. O script:
 - recusa rodar se o `.env` não estiver em produção (`APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` preenchido) ou se houver arquivos alterados direto no servidor;
 - coloca o sistema em manutenção, só avança a branch (`--ff-only`) e faz **backup do banco** (em `storage/app/private/backups/`) antes das migrations;
+- rodando como root, devolve `storage/` e `bootstrap/cache/` ao usuário do site (`www-data`), para os arquivos criados no deploy não travarem logs e caches;
 - se algum passo falhar, para e deixa o sistema em manutenção, para ninguém usar uma versão pela metade. Depois de corrigir, rode de novo ou libere com `php artisan up`.
 
 ---

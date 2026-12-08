@@ -13,7 +13,8 @@
 #   4. instala as dependências e gera o CSS/JS;
 #   5. faz backup do banco e roda as migrations;
 #   6. atualiza as perguntas dos questionários (não cria usuários em produção);
-#   7. recria os caches e tira o sistema da manutenção.
+#   7. recria os caches, devolve storage/ e bootstrap/cache/ ao usuário do site (se rodar como root)
+#      e tira o sistema da manutenção.
 #
 # Se algum passo falhar, o script para e o sistema FICA em manutenção, para ninguém usar
 # uma versão pela metade. Corrija o problema e rode de novo, ou libere com: php artisan up
@@ -27,7 +28,19 @@ BRANCH="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 step() { printf '\n==> %s\n' "$1"; }
 fail() { printf '\nERRO: %s\n' "$1" >&2; exit 1; }
 
+# Usuário do servidor web (Nginx + PHP-FPM). Pode ser trocado com: WEB_USER=nginx ./deploy.sh
+WEB_USER="${WEB_USER:-www-data}"
+
+fix_permissions() {
+    # Rodando como root, os comandos acima criam arquivos de root em storage/ e bootstrap/cache/
+    # (logs, views compiladas, caches). O site roda como WEB_USER e não conseguiria regravá-los.
+    if [ "$(id -u)" -eq 0 ] && id "${WEB_USER}" >/dev/null 2>&1; then
+        chown -R "${WEB_USER}:${WEB_USER}" storage bootstrap/cache
+    fi
+}
+
 on_error() {
+    fix_permissions || true
     printf '\nERRO: o deploy parou na linha %s. O sistema continua em manutenção.\n' "$1" >&2
     printf 'Depois de corrigir, rode ./deploy.sh de novo ou libere o acesso com: php artisan up\n' >&2
 }
@@ -99,13 +112,14 @@ php artisan db:seed --force   # em produção só sincroniza os questionários
 # ---------------------------------------------------------------------------------------------
 step "Recriando caches"
 
-php artisan storage:link 2>/dev/null || true
+[ -e public/storage ] || php artisan storage:link
 php artisan optimize:clear
 php artisan optimize
 
 # ---------------------------------------------------------------------------------------------
 step "Saindo da manutenção"
 
+fix_permissions
 trap - ERR
 php artisan up
 
