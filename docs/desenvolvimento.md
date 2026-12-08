@@ -174,24 +174,21 @@ Problemas que **já aconteceram** neste projeto:
 
 > **Situação atual:** o sistema **ainda não foi publicado**. Antes de publicar, resolva os itens marcados com 🔴 em [Pontos de atenção](#pontos-de-atenção-e-dívidas-técnicas).
 
-**Checklist:**
-1. `.env` de produção:
-   ```dotenv
-   APP_ENV=production
-   APP_DEBUG=false          # nunca true em produção: mostraria detalhes internos aos usuários
-   APP_URL=https://endereco-real
-   LOG_LEVEL=warning
-   APP_LOCALE=pt
-   ```
-   Configure também o envio real de e-mail (`MAIL_*`), necessário para recuperar senha.
-2. `composer install --no-dev --optimize-autoloader`
-3. `npm ci && npm run build`
-4. `php artisan migrate --force` (inclui a normalização do cadastro de alunos; veja [historico-de-alteracoes.md](historico-de-alteracoes.md))
-5. `php artisan optimize` (cache de configuração, rotas, views e eventos)
-6. Garanta o **OPcache** ligado no PHP.
-7. **Troque a senha** ou remova a conta `test@example.com` e crie um administrador real.
+**Primeira publicação (servidor novo):**
+1. Clone o projeto e crie o `.env` a partir do modelo de produção: `cp .env.production.example .env`. Preencha os campos `<...>`, principalmente banco, `APP_URL` e e-mail (`MAIL_*`, necessário para "Esqueci minha senha").
+2. `php artisan key:generate` (**só uma vez**) e guarde uma cópia segura do `.env`.
+3. `./deploy.sh <branch>`: instala as dependências, gera o CSS/JS, roda as migrations e os questionários e recria os caches.
+4. Crie o primeiro administrador: `php artisan caeef:criar-admin`. Em produção o seeder **não** cria a conta `test@example.com`.
+5. Dê ao usuário do servidor web permissão de escrita em `storage/` e `bootstrap/cache/`.
+6. Ative o HTTPS. O `.env` de produção exige cookie seguro (`SESSION_SECURE_COOKIE=true`).
+7. Garanta o **OPcache** ligado no PHP.
 8. Não é preciso processo de fila (*queue worker*): nada usa fila.
-9. Faça backup automático do banco: os dados são de saúde e são sensíveis (LGPD).
+9. Agende um backup automático diário do banco. Os dados são de saúde e são sensíveis (LGPD).
+
+**Publicações seguintes:** `./deploy.sh <branch>`. O script:
+- recusa rodar se o `.env` não estiver em produção (`APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` preenchido) ou se houver arquivos alterados direto no servidor;
+- coloca o sistema em manutenção, só avança a branch (`--ff-only`) e faz **backup do banco** (em `storage/app/private/backups/`) antes das migrations;
+- se algum passo falhar, para e deixa o sistema em manutenção, para ninguém usar uma versão pela metade. Depois de corrigir, rode de novo ou libere com `php artisan up`.
 
 ---
 
@@ -225,7 +222,6 @@ Para você não desfazer, sem querer, algo que foi escolhido de propósito:
 | | Situação | Risco | Sugestão |
 |---|---|---|---|
 | 🔴 | Branch **`equipments`** (colega de equipe) tem **outra implementação do estoque**, com as mesmas tabelas (`classes`, `loanees`, `equipment_loans`, `equipment_loan_items`) | Juntar as duas no `main` gera conflitos e migrations que falham | Combinar qual versão fica antes de qualquer merge |
-| 🔴 | "**Excluir conta**" em Configurações → Perfil apaga o usuário de verdade | Para quem tem fichas ou empréstimos, **falha com erro** (as chaves estrangeiras impedem) depois de já ter feito logout; um administrador pode apagar a própria conta | Remover a opção (a desativação já cobre o caso) ou trocá-la por "solicitar desativação" |
 | 🔴 | `.env.example` desatualizado: `APP_KEY= tatu`, `APP_LOCALE=en`, `DB_CONNECTION=sqlite` | Ambiente novo em inglês e com outro banco; o `key:generate` pode falhar; o **CI do GitHub** usa esse arquivo | Atualizar com os valores da seção 1 |
 | 🟡 | Fuso horário `UTC` (`config/app.php`) | Depois das 21h no Brasil, "hoje" já é amanhã: afeta as regras de presença, de data futura e o "Hoje" do calendário | Mudar para `America/Sao_Paulo`, conferindo como ficam os horários já gravados |
 | 🟡 | Auditoria não cobre presenças, lista de espera, equipamentos e empréstimos | Não dá para saber quem marcou uma presença ou excluiu um equipamento | Adicionar esses models a `AuditLog::MODEL_LABELS` |

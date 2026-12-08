@@ -71,4 +71,4 @@ Os diagramas são escritos em Mermaid (o GitHub e o VS Code os desenham); as fon
 
 ## Acesso inicial (desenvolvimento)
 
-Depois de `migrate --seed`: **`test@example.com` / `password`** (administrador). ⚠️ **Troque ou remova essa conta** antes de qualquer uso real.
+Depois de `migrate --seed`: **`test@example.com` / `password`** (administrador). Essa conta só é criada em desenvolvimento (`APP_ENV=local`). No servidor, crie o administrador com `php artisan caeef:criar-admin` (veja [desenvolvimento.md §6](desenvolvimento.md#6-publicação-deploy)).

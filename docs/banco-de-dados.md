@@ -546,7 +546,9 @@ Depois:
 5. Nas rotas aninhadas, confirme que o registro pertence à ficha da URL. Use o padrão `resolveX()` dos controllers existentes, por exemplo `$sheet->consultasMedicas()->whereKey($id)->firstOrFail()`.
 
 ### 6.6 Criar o primeiro administrador num banco novo
-`php artisan db:seed` cria `test@example.com` com senha `password` e papel `admin`. **Troque essa senha** em qualquer ambiente que não seja a sua máquina. Para promover outra conta, use a tela **Configurações → Professores** (seletor "Perfil"). Pelo terminal, se ainda não houver nenhum admin:
+Rode `php artisan caeef:criar-admin` e responda às perguntas (nome, e-mail, CPF, telefone, nascimento e senha). Os dados passam pelas mesmas validações da tela de professores.
+
+O `db:seed` só cria a conta de teste `test@example.com` / `password` quando `APP_ENV` é `local` ou `testing`; em produção ele apenas sincroniza os questionários. Para promover uma conta que já existe, use a tela **Configurações → Professores** (seletor "Perfil") ou, pelo terminal:
 
 ```bash
 sail artisan tinker --execute="App\Models\User::where('email', 'fulano@exemplo.com')->update(['role' => 'admin']);"

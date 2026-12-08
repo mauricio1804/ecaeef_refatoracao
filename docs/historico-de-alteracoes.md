@@ -4,6 +4,34 @@ Registro das etapas de ajustes feitas no sistema: o que foi pedido, o que mudou,
 
 ---
 
+## 08/12/2026 · Preparação para a publicação
+
+### O que foi pedido
+
+Revisar os pontos críticos antes de subir o sistema para o servidor e corrigir o que foi encontrado.
+
+### O que mudou
+
+| Ponto | Antes | Agora |
+|---|---|---|
+| Administrador padrão | `db:seed` criava `test@example.com` / `password` como **admin** em qualquer ambiente | A conta de teste só é criada com `APP_ENV` `local` ou `testing`. No servidor, o primeiro admin é criado com `php artisan caeef:criar-admin` (`app/Console/Commands/CreateAdmin.php`), que usa as mesmas validações da tela de professores |
+| "Excluir conta" (Configurações → Perfil) | Apagava o usuário. Para quem tinha fichas ou empréstimos, dava erro depois do logout; o último admin podia se apagar | Opção removida. Contas são **desativadas** por um administrador, como já era o padrão do sistema |
+| Dependências PHP | `composer audit`: 81 alertas em 13 pacotes (Laravel, Livewire, Symfony, Guzzle, CommonMark...) | Pacotes atualizados dentro das versões permitidas (Laravel 13.0 → 13.46, Livewire 4.2 → 4.4). `composer audit` sem alertas |
+| Dependências npm | `npm audit`: 13 vulnerabilidades | `npm audit fix` (sem `--force`): 0 vulnerabilidades |
+| `.env` de produção | Só havia o modelo de desenvolvimento | Novo `.env.production.example` (debug desligado, cookie seguro, sessão criptografada, log diário, SMTP) |
+| `deploy.sh` | Não gerava o CSS/JS nem os caches e fazia `git pull` sem branch definida | Confere o `.env`, faz backup do banco antes das migrations, gera o build, recria os caches e, se algo falhar, mantém o sistema em manutenção |
+
+### Ao publicar
+
+Siga [desenvolvimento.md §6](desenvolvimento.md#6-publicação-deploy).
+
+### Como foi verificado
+
+- Testes novos: `tests/Feature/CreateAdminCommandTest.php` (comando de admin e seeder por ambiente) e `ProfileUpdateTest::test_profile_page_does_not_offer_account_deletion`.
+- Suíte completa no Sail, depois das atualizações.
+
+---
+
 ## 24/11/2026 · Ajustes no cadastro de alunos
 
 ### O que foi pedido
