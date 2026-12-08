@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | IPs (separados por vírgula) do proxy que fica na frente do sistema e
+    | termina o HTTPS. Com eles, o Laravel lê o IP real do usuário e o
+    | protocolo dos cabeçalhos X-Forwarded-*. Vazio: não confia em nenhum.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

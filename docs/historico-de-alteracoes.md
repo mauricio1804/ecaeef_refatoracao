@@ -4,6 +4,30 @@ Registro das etapas de ajustes feitas no sistema: o que foi pedido, o que mudou,
 
 ---
 
+## 08/12/2026 · Publicação atrás do proxy da Unicentro
+
+### O que foi pedido
+
+Adaptar a publicação ao servidor da Fábrica de Software: domínio `ecaeef.fabsoft.unicentro.br`, HTTPS feito pelo proxy da universidade e e-mail `atendimentoecaeef@gmail.com`.
+
+### O que mudou
+
+| Ponto | Antes | Agora |
+|---|---|---|
+| Proxy | O Laravel não confiava em nenhum proxy. Atrás do proxy, geraria links `http://` (CSS e JS bloqueados pelo navegador) e o log de auditoria gravaria o IP do gateway para todo mundo | Nova configuração `TRUSTED_PROXIES` (`config/app.php`). Com ela, o IP real e o protocolo vêm dos cabeçalhos `X-Forwarded-*`; com `APP_URL` em `https://`, todos os links saem em HTTPS. Vazio (padrão), nada muda no ambiente local |
+| `.env.production.example` | Endereço e e-mail em branco | `APP_URL`, `TRUSTED_PROXIES` e Gmail (`smtp.gmail.com`, porta 587, conta do sistema) já preenchidos; falta só a senha de app |
+
+### Ao publicar
+
+Siga o guia de publicação; confira no `access.log` do Nginx se o IP de quem repassa as visitas é mesmo `192.168.100.1`.
+
+### Como foi verificado
+
+- Teste novo: `tests/Feature/TrustedProxyTest.php` (IP real e HTTPS atrás do proxy, cabeçalhos ignorados de endereço não confiável, ambiente local sem mudança).
+- Suíte completa no Sail: 235 testes passando.
+
+---
+
 ## 08/12/2026 · Preparação para a publicação
 
 ### O que foi pedido

@@ -181,6 +181,7 @@ Problemas que **já aconteceram** neste projeto:
 4. Crie o primeiro administrador: `php artisan caeef:criar-admin`. Em produção o seeder **não** cria a conta `test@example.com`.
 5. Dê ao usuário do servidor web permissão de escrita em `storage/` e `bootstrap/cache/`.
 6. Ative o HTTPS. O `.env` de produção exige cookie seguro (`SESSION_SECURE_COOKIE=true`).
+   No servidor da Fábrica (`https://ecaeef.fabsoft.unicentro.br`), o HTTPS termina no proxy da Unicentro, que repassa as visitas em HTTP ao Nginx do container (porta 8000) pelo gateway `192.168.100.1`. Por isso o `.env` tem `TRUSTED_PROXIES=192.168.100.1`: o Laravel passa a ler o IP real de quem acessou (gravado no log de auditoria) e, com `APP_URL` em `https://`, gera todos os links em HTTPS (ver `AppServiceProvider::configureProxy`).
 7. Garanta o **OPcache** ligado no PHP.
 8. Não é preciso processo de fila (*queue worker*): nada usa fila.
 9. Agende um backup automático diário do banco. Os dados são de saúde e são sensíveis (LGPD).
